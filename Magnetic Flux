@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magnetic Flux Simulation - ฟลักซ์แม่เหล็ก</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Three.js for 3D Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        /* Glassmorphism utilities */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        /* Range slider styling */
+        input[type=range] {
+            accent-color: #3b82f6;
+        }
+        /* Vector notation styling */
+        .vec-text {
+            position: relative;
+            display: inline-block;
+            margin: 0 0.15em;
+        }
+        .vec-text::before {
+            content: "\2192"; /* Unicode right arrow */
+            position: absolute;
+            top: -0.7em;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7em;
+            font-weight: normal;
+            color: inherit;
+        }
+
+        /* Language Switcher Styles */
+        body.lang-en .th-text { display: none !important; }
+        body.lang-th .en-text { display: none !important; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col lang-en">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white py-6 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl"></div>
+        
+        <!-- Language Toggle Switch -->
+        <div class="absolute top-4 right-4 md:right-8 z-20 flex items-center bg-slate-100/90 backdrop-blur-sm p-1 rounded-xl shadow-sm border border-slate-200">
+            <button id="lang-en" class="px-3 py-1 rounded-lg text-sm font-bold transition-all duration-200 text-blue-600 bg-white shadow-sm">EN</button>
+            <button id="lang-th" class="px-3 py-1 rounded-lg text-sm font-bold transition-all duration-200 text-slate-400 hover:text-slate-600">TH</button>
+        </div>
+
+        <div class="container mx-auto px-6 relative z-10 pt-6 md:pt-0">
+            <h1 class="text-3xl md:text-4xl font-bold tracking-tight">
+                <span class="en-text">Magnetic Flux Simulation</span>
+                <span class="th-text">การจำลองฟลักซ์แม่เหล็ก</span>
+            </h1>
+            <p class="text-blue-100 mt-2 text-base md:text-lg">
+                <span class="en-text">Learn the relationship between magnetic field, area, and angle through a 3D model.</span>
+                <span class="th-text">เรียนรู้ความสัมพันธ์ระหว่างสนามแม่เหล็ก พื้นที่ และมุมตกกระทบ ผ่านแบบจำลอง 3 มิติ</span>
+            </p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 flex-grow space-y-8 flex flex-col">
+        
+        <!-- Top Section: Explanations -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Definition Card -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 transition-all hover:shadow-md h-full">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="bg-blue-100 p-2 rounded-xl text-blue-600">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800">
+                        <span class="en-text">What is Magnetic Flux?</span>
+                        <span class="th-text">ฟลักซ์แม่เหล็กคืออะไร?</span>
+                    </h2>
+                </div>
+                <p class="text-slate-600 text-base md:text-lg leading-relaxed mb-4">
+                    <span class="en-text">
+                        <strong>Magnetic Flux (<i>&Phi;<sub>B</sub></i>)</strong> is the measurement of the total magnetic field which passes through a given area.<br><br>
+                        Think of it like placing a net (Area <i>A</i>) to catch water flow (Magnetic Field <i>B</i>). The amount of water passing through depends on the current's strength, the net's size, and <b>the angle of the net</b>.
+                    </span>
+                    <span class="th-text">
+                        <strong>ฟลักซ์แม่เหล็ก (<i>&Phi;<sub>B</sub></i>)</strong> คือ ปริมาณของเส้นสนามแม่เหล็กที่พุ่งผ่านพื้นที่หน้าตัดใดๆ <br><br>
+                        เปรียบเสมือนการเอาตะแกรง (พื้นที่ <i>A</i>) ไปรับกระแสน้ำ (สนามแม่เหล็ก <i>B</i>) ปริมาณน้ำที่ไหลผ่านตะแกรงจะมากหรือน้อย ขึ้นอยู่กับความแรงของน้ำ ขนาดตะแกรง และ <b>มุมการหันตะแกรง</b>
+                    </span>
+                </p>
+            </div>
+
+            <!-- Formula Card -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 transition-all hover:shadow-md h-full">
+                <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                    <svg class="w-6 h-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                    <span class="en-text">Calculation Formula (Vector Dot Product)</span>
+                    <span class="th-text">สมการคำนวณ (Vector Dot Product)</span>
+                </h2>
+                
+                <div class="bg-gradient-to-br from-indigo-50 to-blue-50 p-4 md:p-6 rounded-2xl text-center mb-5 border border-indigo-100/60 shadow-inner overflow-x-auto flex flex-col items-center justify-center gap-2">
+                    <span class="text-xl md:text-2xl font-bold text-indigo-900 tracking-wider whitespace-nowrap">
+                        <i>&Phi;<sub>B</sub></i> = <span class="vec-text font-serif text-yellow-600">B</span> &middot; <span class="vec-text font-serif text-red-500">A</span>
+                    </span>
+                    <span class="text-xl md:text-2xl font-bold text-indigo-900 tracking-wider whitespace-nowrap">
+                        <i>&Phi;<sub>B</sub></i> = <i>B</i> <i>A</i> cos(<i>&theta;</i>)
+                    </span>
+                </div>
+                
+                <ul class="text-base text-slate-600 space-y-3">
+                    <li class="flex items-start">
+                        <span class="font-bold text-blue-600 w-16 shrink-0"><i>&Phi;<sub>B</sub></i></span> 
+                        <span class="en-text">= Magnetic Flux (Weber, Wb), a scalar quantity</span>
+                        <span class="th-text">= ฟลักซ์แม่เหล็ก (หน่วย: เวเบอร์, Wb) เป็นปริมาณสเกลาร์</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="font-bold text-green-600 w-16 shrink-0"><span class="vec-text mr-1">B</span></span> 
+                        <span class="en-text">= Magnetic Field Vector (Tesla, T)</span>
+                        <span class="th-text">= เวกเตอร์ความเข้มสนามแม่เหล็ก (เทสลา, T)</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="font-bold text-purple-600 w-16 shrink-0"><span class="vec-text mr-1">A</span></span> 
+                        <span class="en-text">= Area Vector (perpendicular to surface, m&sup2;)</span>
+                        <span class="th-text">= เวกเตอร์พื้นที่ (มีทิศทางตามเส้นตั้งฉากระนาบ, m&sup2;)</span>
+                    </li>
+                    <li class="flex items-start">
+                        <span class="font-bold text-red-500 w-16 shrink-0"><i>&theta;</i></span> 
+                        <span class="en-text">= Angle between Magnetic Field Vector and <b>Area Vector</b> (<span class="vec-text text-purple-600 text-sm">A</span>)</span>
+                        <span class="th-text">= มุมระหว่างเวกเตอร์สนามแม่เหล็ก (<span class="vec-text text-green-600 text-sm">B</span>) กับ <b>เวกเตอร์พื้นที่ (<span class="vec-text text-purple-600 text-sm">A</span>)</b></span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- Middle Section: Controls -->
+        <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+            <h3 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <svg class="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                <span class="en-text">Control Panel</span>
+                <span class="th-text">แผงควบคุมตัวแปร (Control Panel)</span>
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                
+                <!-- Area Control -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-end">
+                        <label for="area-slider" class="text-base font-semibold text-slate-700">
+                            <span class="en-text">Area Size (<i>A</i>)</span>
+                            <span class="th-text">ขนาดพื้นที่ (<i>A</i>)</span>
+                        </label>
+                        <span id="area-val" class="text-base font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded">1.0 m&sup2;</span>
+                    </div>
+                    <input type="range" id="area-slider" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-400 font-medium"><span>0.5</span><span>3.0</span></div>
+                </div>
+
+                <!-- B-Field Control -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-end">
+                        <label for="bfield-slider" class="text-base font-semibold text-slate-700">
+                            <span class="en-text">Magnetic Field (<i>B</i>)</span>
+                            <span class="th-text">สนามแม่เหล็ก (<i>B</i>)</span>
+                        </label>
+                        <span id="bfield-val" class="text-base font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded">1.0 T</span>
+                    </div>
+                    <input type="range" id="bfield-slider" min="0" max="5.0" step="0.1" value="1.0" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-400 font-medium"><span>0</span><span>5.0</span></div>
+                </div>
+
+                <!-- Angle Control -->
+                <div class="space-y-3">
+                    <div class="flex justify-between items-end">
+                        <label for="angle-slider" class="text-base font-semibold text-slate-700">
+                            <span class="en-text">Angle <i>&theta;</i> (Degrees)</span>
+                            <span class="th-text">มุม <i>&theta;</i> (องศา)</span>
+                        </label>
+                        <span id="angle-val" class="text-base font-bold text-red-500 bg-red-50 px-2 py-0.5 rounded">0&deg;</span>
+                    </div>
+                    <input type="range" id="angle-slider" min="0" max="180" step="1" value="0" class="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer">
+                    <div class="flex justify-between text-xs text-slate-400 font-medium">
+                        <span>0&deg; <span class="en-text">(Perp.)</span><span class="th-text">(ตั้งฉาก)</span></span>
+                        <span>90&deg; <span class="en-text">(Parallel)</span><span class="th-text">(ขนาน)</span></span>
+                        <span>180&deg;</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Bottom Section: 3D Canvas -->
+        <div class="bg-white p-2 rounded-3xl shadow-sm border border-slate-100 relative group overflow-hidden flex-grow min-h-[500px] md:min-h-[600px]" id="simulation-wrapper">
+            <!-- Title overlay -->
+            <div class="absolute top-6 left-6 z-10 glass-panel px-4 py-2 rounded-full pointer-events-none">
+                <h3 class="text-base font-semibold text-slate-700 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></span>
+                    <span class="en-text">3D Live Simulation</span>
+                    <span class="th-text">3D Live Simulation</span>
+                </h3>
+            </div>
+
+            <!-- Legend -->
+            <div class="absolute top-6 right-6 z-10 glass-panel p-4 rounded-xl pointer-events-none text-sm space-y-2">
+                <div class="flex items-center gap-2"><div class="w-4 h-4 bg-blue-400/50 border border-blue-500 rounded-sm"></div> <span class="en-text">Area Plane (A)</span><span class="th-text">ระนาบพื้นที่ (A)</span></div>
+                <div class="flex items-center gap-2"><div class="w-4 h-1 bg-red-500"></div> <span class="en-text">Area Vector</span><span class="th-text">เวกเตอร์พื้นที่</span> (<span class="vec-text text-red-500 text-xs">A</span>)</div>
+                <div class="flex items-center gap-2"><div class="w-4 h-1 bg-yellow-400"></div> <span class="en-text">Magnetic Field</span><span class="th-text">สนามแม่เหล็ก</span> (<span class="vec-text text-yellow-500 text-xs">B</span>)</div>
+                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border-2 border-white flex items-center justify-center text-[10px] text-white font-bold bg-white/30">&theta;</div> <span class="en-text">Angle (&theta;)</span><span class="th-text">มุมตกกระทบ (&theta;)</span></div>
+            </div>
+
+            <div id="canvas-container" class="w-full h-[500px] md:h-[600px] rounded-2xl overflow-hidden bg-slate-900 cursor-move touch-none shadow-inner"></div>
+
+            <div class="absolute right-4 md:right-6 top-1/2 -translate-y-1/2 z-10 flex flex-col gap-3">
+                <div class="glass-panel p-2 md:p-3 rounded-xl flex flex-col gap-2 shadow-lg border-white/20 bg-black/20">
+                    <button id="btn-view-default" class="p-2 md:px-4 md:py-3 bg-white/10 hover:bg-white/30 rounded-lg text-white text-xs md:text-sm font-medium transition-colors border border-white/10 flex flex-col items-center gap-1" title="มุมมองเริ่มต้น">
+                        <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                        <span class="en-text">Default</span><span class="th-text">เริ่มต้น</span>
+                    </button>
+                    <button id="btn-view-top" class="p-2 md:px-4 md:py-3 bg-white/10 hover:bg-white/30 rounded-lg text-white text-xs md:text-sm font-medium transition-colors border border-white/10 flex flex-col items-center gap-1" title="มุมมองด้านบน (แกน Y)">
+                        <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        <span class="en-text">Top</span><span class="th-text">ด้านบน</span>
+                    </button>
+                    <button id="btn-view-side" class="p-2 md:px-4 md:py-3 bg-white/10 hover:bg-white/30 rounded-lg text-white text-xs md:text-sm font-medium transition-colors border border-white/10 flex flex-col items-center gap-1" title="มุมมองด้านข้าง (แกน X)">
+                        <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                        <span class="en-text">Side</span><span class="th-text">ด้านข้าง</span>
+                    </button>
+                    <button id="btn-view-front" class="p-2 md:px-4 md:py-3 bg-white/10 hover:bg-white/30 rounded-lg text-white text-xs md:text-sm font-medium transition-colors border border-white/10 flex flex-col items-center gap-1" title="มุมมองด้านหน้า (แกน Z)">
+                        <svg class="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                        <span class="en-text">Front</span><span class="th-text">ด้านหน้า</span>
+                    </button>
+                </div>
+                
+                <button id="btn-reset" class="glass-panel p-3 md:p-4 bg-red-500/90 hover:bg-red-500 rounded-xl text-white text-xs md:text-sm font-bold transition-all shadow-lg shadow-red-500/40 flex items-center justify-center gap-2 border-red-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span class="en-text">Reset</span><span class="th-text">รีเซ็ต</span>
+                </button>
+            </div>
+
+            <div class="absolute top-20 right-32 text-sm text-white/70 pointer-events-none text-right hidden sm:block">
+                <span class="en-text">* Click and drag to rotate the camera</span>
+                <span class="th-text">* คลิกและลากภาพเพื่อหมุนดูกล้องมุมอื่น</span>
+            </div>
+        </div>
+
+        <!-- Bottom Section: Detailed Calculation & Result -->
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 mt-2 flex flex-col items-center">
+            <h3 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                <div class="bg-indigo-100 p-2 rounded-xl text-indigo-600">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                </div>
+                <span class="en-text">Step-by-Step Calculation</span>
+                <span class="th-text">แสดงวิธีทำอย่างละเอียด</span>
+            </h3>
+            
+            <div class="w-full max-w-4xl bg-slate-50 p-6 md:p-8 rounded-2xl border border-slate-100 overflow-x-auto">
+                <!-- Calculation Steps (Grid for alignment) -->
+                <div class="min-w-max grid grid-cols-[max-content_max-content_max-content_auto] gap-x-4 gap-y-4 text-lg md:text-xl text-slate-700 font-mono items-center">
+                    
+                    <!-- Row 1 -->
+                    <div class="flex items-center gap-3 font-sans font-semibold text-slate-800 pr-4 md:pr-6 border-r border-slate-200">
+                        <span class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0">1</span> 
+                        <span class="en-text">Formula:</span><span class="th-text">สูตรการคำนวณ:</span>
+                    </div>
+                    <div class="text-right text-indigo-800 font-bold text-xl"><i>&Phi;<sub>B</sub></i></div>
+                    <div class="text-slate-400 font-bold text-xl">=</div>
+                    <div class="bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm text-indigo-700"><i>B</i> &middot; <i>A</i> &middot; cos(<i>&theta;</i>)</div>
+                    
+                    <!-- Row 2 -->
+                    <div class="flex items-center gap-3 font-sans font-semibold text-slate-800 pr-4 md:pr-6 border-r border-slate-200">
+                        <span class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0">2</span> 
+                        <span class="en-text">Substitute:</span><span class="th-text">แทนค่าตัวแปร:</span>
+                    </div>
+                    <div class="text-right text-blue-800 font-bold text-xl"></div>
+                    <div class="text-slate-400 font-bold text-xl">=</div>
+                    <div class="bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm text-blue-700" id="calc-step1-val">1.0 &times; 1.0 &times; cos(0&deg;)</div>
+                    
+                    <!-- Row 3 -->
+                    <div class="flex items-center gap-3 font-sans font-semibold text-slate-800 pr-4 md:pr-6 border-r border-slate-200">
+                        <span class="bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0">3</span> 
+                        <span class="en-text">Trigonometry:</span><span class="th-text">หาค่าตรีโกณฯ:</span>
+                    </div>
+                    <div class="text-right text-blue-800 font-bold text-xl"></div>
+                    <div class="text-slate-400 font-bold text-xl">=</div>
+                    <div class="bg-white px-4 py-2 rounded-lg border border-slate-200 shadow-sm text-blue-700" id="calc-step2-val">1.0 &times; 1.0 &times; 1.000</div>
+
+                </div>
+
+                <!-- Final Result -->
+                <div class="mt-8 pt-8 border-t-2 border-dashed border-slate-300 flex flex-col items-center justify-center">
+                    <span class="text-base md:text-lg font-bold text-slate-500 uppercase tracking-widest mb-4">
+                        <span class="en-text">Final Magnetic Flux Result (<i>&Phi;<sub>B</sub></i>)</span>
+                        <span class="th-text">สรุปผลลัพธ์ฟลักซ์แม่เหล็ก (<i>&Phi;<sub>B</sub></i>)</span>
+                    </span>
+                    <div class="flex items-baseline gap-4">
+                        <span class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 tabular-nums drop-shadow-md" id="flux-result">0.00</span>
+                        <span class="text-2xl md:text-3xl font-bold text-slate-500 ml-2">Wb</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Extra Section: Example Calculation for B -->
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 mt-2">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3">
+                    <div class="bg-green-100 p-2 rounded-xl text-green-600">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                    </div>
+                    <div>
+                        <span class="en-text">Example: Calculating Magnetic Field (<i>B</i>)</span>
+                        <span class="th-text">ตัวอย่างโจทย์: การคำนวณหาสนามแม่เหล็ก (<i>B</i>)</span>
+                    </div>
+                </h3>
+                <button id="btn-random-ex" class="glass-panel px-4 py-2 bg-emerald-500/90 hover:bg-emerald-500 border border-emerald-400 rounded-xl text-white text-sm font-bold transition-all shadow-md shadow-emerald-500/30 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span class="en-text">Randomize</span><span class="th-text">สุ่มตัวเลข</span>
+                </button>
+            </div>
+
+            <div class="bg-green-50/50 p-6 md:p-8 rounded-2xl border border-green-100 overflow-x-auto">
+                <div class="text-lg text-slate-700 mb-8 leading-relaxed flex flex-wrap items-center gap-x-2 gap-y-3">
+                    <strong class="text-green-700 w-full mb-1"><span class="en-text">Problem / Input:</span><span class="th-text">โจทย์ / กำหนดตัวเลขเองได้:</span></strong> 
+                    <span class="en-text">A magnetic flux of</span><span class="th-text">ฟลักซ์แม่เหล็กขนาด</span>
+                    <input type="number" id="ex-flux" value="10.0" step="0.1" class="w-20 md:w-24 px-2 py-1 text-center font-bold text-indigo-700 bg-white border-2 border-indigo-200 rounded-lg focus:outline-none focus:border-indigo-500 transition-colors">
+                    <span class="en-text">Wb passes through a surface area of</span><span class="th-text">Wb พุ่งผ่านพื้นที่ผิว</span>
+                    <input type="number" id="ex-area" value="2.0" step="0.1" min="0.1" class="w-20 md:w-24 px-2 py-1 text-center font-bold text-purple-700 bg-white border-2 border-purple-200 rounded-lg focus:outline-none focus:border-purple-500 transition-colors">
+                    <span class="en-text">m&sup2;. If the angle between the magnetic field and area vector is</span><span class="th-text">m&sup2; หากมุมระหว่างสนามแม่เหล็กและเวกเตอร์พื้นที่คือ</span>
+                    <input type="number" id="ex-angle" value="60" step="1" min="0" max="89" class="w-20 md:w-24 px-2 py-1 text-center font-bold text-red-600 bg-white border-2 border-red-200 rounded-lg focus:outline-none focus:border-red-500 transition-colors">
+                    <span class="en-text">&deg;, what is the magnetic field strength (<i>B</i>)?</span><span class="th-text">&deg; จงหาความเข้มของสนามแม่เหล็ก (<i>B</i>)</span>
+                </div>
+
+                <!-- Calculation Steps (Grid for alignment) -->
+                <div class="min-w-max grid grid-cols-[max-content_max-content_max-content_auto] gap-x-4 gap-y-4 text-lg md:text-xl text-slate-700 font-mono items-center">
+                    
+                    <!-- Row 1 -->
+                    <div class="flex items-center gap-3 font-sans font-semibold text-slate-800 pr-4 md:pr-6 border-r border-green-200/70">
+                        <span class="bg-green-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0">1</span> 
+                        <span class="en-text">Rearrange:</span><span class="th-text">ย้ายข้างสมการ:</span>
+                    </div>
+                    <div class="text-right text-green-800 font-bold text-xl"><i>B</i></div>
+                    <div class="text-slate-400 font-bold text-xl">=</div>
+                    <div class="bg-white px-4 py-2 rounded-lg border border-green-200 shadow-sm text-green-700">
+                        <div class="inline-flex flex-col items-center justify-center align-middle">
+                            <span class="border-b border-green-700 px-2 pb-1 leading-none"><i>&Phi;<sub>B</sub></i></span>
+                            <span class="px-2 pt-1 leading-none"><i>A</i> &middot; cos(<i>&theta;</i>)</span>
+                        </div>
+                    </div>
+
+                    <!-- Row 2 -->
+                    <div class="flex items-center gap-3 font-sans font-semibold text-slate-800 pr-4 md:pr-6 border-r border-green-200/70">
+                        <span class="bg-green-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0">2</span> 
+                        <span class="en-text">Substitute:</span><span class="th-text">แทนค่าตัวแปร:</span>
+                    </div>
+                    <div class="text-right text-green-800 font-bold text-xl"></div>
+                    <div class="text-slate-400 font-bold text-xl">=</div>
+                    <div class="bg-white px-4 py-2 rounded-lg border border-green-200 shadow-sm text-blue-700" id="ex-step2-val">
+                        <!-- Javascript will populate fraction -->
+                    </div>
+
+                    <!-- Row 3 -->
+                    <div class="flex items-center gap-3 font-sans font-semibold text-slate-800 pr-4 md:pr-6 border-r border-green-200/70">
+                        <span class="bg-green-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0">3</span> 
+                        <span class="en-text">Calculate:</span><span class="th-text">คำนวณผลลัพธ์:</span>
+                    </div>
+                    <div class="text-right text-green-800 font-bold text-xl"></div>
+                    <div class="text-slate-400 font-bold text-xl">=</div>
+                    <div class="bg-white px-4 py-2 rounded-lg border border-green-200 shadow-sm text-blue-700" id="ex-step3-val">
+                        <!-- Javascript will populate fraction -->
+                    </div>
+
+                </div>
+
+                <!-- Final Answer Row -->
+                <div class="mt-8 pt-8 border-t-2 border-dashed border-green-300 flex flex-col items-center justify-center">
+                    <span class="text-base md:text-lg font-bold text-green-600 uppercase tracking-widest mb-4">
+                        <span class="en-text">Final Magnetic Field Result (<i>B</i>)</span>
+                        <span class="th-text">สรุปผลลัพธ์สนามแม่เหล็ก (<i>B</i>)</span>
+                    </span>
+                    <div class="flex items-baseline gap-4">
+                        <span class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-500 to-emerald-600 tabular-nums drop-shadow-md" id="ex-b-result">10.00</span>
+                        <span class="text-2xl md:text-3xl font-bold text-green-600 ml-2">T</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer with Credits -->
+    <footer class="bg-white border-t border-slate-200 py-6 text-center text-base text-slate-500 mt-auto shadow-inner">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row items-center justify-center gap-2">
+            <span class="en-text">Credits: <a href="https://opensimlab.org" target="_blank" class="text-blue-600 hover:text-blue-800 font-semibold transition-colors">opensimlab.org</a></span>
+            <span class="th-text">เครดิต: <a href="https://opensimlab.org" target="_blank" class="text-blue-600 hover:text-blue-800 font-semibold transition-colors">opensimlab.org</a></span>
+            <span class="hidden md:inline text-slate-300">|</span>
+            <span class="en-text">Coded by Gemini</span>
+            <span class="th-text">เขียนโค้ดโดย Gemini</span>
+        </div>
+    </footer>
+
+    <script>
+        // Language Switcher Logic
+        const btnEn = document.getElementById('lang-en');
+        const btnTh = document.getElementById('lang-th');
+
+        function setLanguage(lang) {
+            if (lang === 'en') {
+                document.body.classList.add('lang-en');
+                document.body.classList.remove('lang-th');
+                // EN active, TH inactive
+                btnEn.className = "px-3 py-1 rounded-lg text-sm font-bold transition-all duration-200 text-blue-600 bg-white shadow-sm";
+                btnTh.className = "px-3 py-1 rounded-lg text-sm font-bold transition-all duration-200 text-slate-400 hover:text-slate-600";
+            } else {
+                document.body.classList.add('lang-th');
+                document.body.classList.remove('lang-en');
+                // TH active, EN inactive
+                btnEn.className = "px-3 py-1 rounded-lg text-sm font-bold transition-all duration-200 text-slate-400 hover:text-slate-600";
+                btnTh.className = "px-3 py-1 rounded-lg text-sm font-bold transition-all duration-200 text-orange-500 bg-white shadow-sm";
+            }
+        }
+
+        btnEn.addEventListener('click', () => setLanguage('en'));
+        btnTh.addEventListener('click', () => setLanguage('th'));
+
+        // ==========================================
+        // Simulation Logic
+        // ==========================================
+        let isSimStarted = false;
+        
+        function tryStartSimulation() {
+            if(isSimStarted) return;
+            const container = document.getElementById('canvas-container');
+            
+            if(container && container.clientWidth > 0 && container.clientHeight > 0) {
+                isSimStarted = true;
+                initSimulation();
+            } else {
+                setTimeout(tryStartSimulation, 100);
+            }
+        }
+
+        window.addEventListener('load', tryStartSimulation);
+        document.addEventListener('DOMContentLoaded', tryStartSimulation);
+        setTimeout(tryStartSimulation, 500); 
+
+        function initSimulation() {
+            // UI Elements
+            const container = document.getElementById('canvas-container');
+            const resultDisplay = document.getElementById('flux-result');
+            
+            const areaSlider = document.getElementById('area-slider');
+            const bfieldSlider = document.getElementById('bfield-slider');
+            const angleSlider = document.getElementById('angle-slider');
+            
+            const areaValDisplay = document.getElementById('area-val');
+            const bfieldValDisplay = document.getElementById('bfield-val');
+            const angleValDisplay = document.getElementById('angle-val');
+
+            const btnViewDefault = document.getElementById('btn-view-default');
+            const btnViewTop = document.getElementById('btn-view-top');
+            const btnViewSide = document.getElementById('btn-view-side');
+            const btnViewFront = document.getElementById('btn-view-front');
+            const btnReset = document.getElementById('btn-reset');
+
+            // Physical Values
+            let area = parseFloat(areaSlider.value);
+            let bField = parseFloat(bfieldSlider.value);
+            let angleDeg = parseFloat(angleSlider.value);
+
+            // Three.js Setup
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color('#0f172a'); 
+            
+            // Camera
+            const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(4, 3, 6);
+            camera.lookAt(0, 0, 0);
+
+            // Renderer
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); 
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(5, 10, 5);
+            scene.add(dirLight);
+
+            // 1. Group for Area Plane and Normal Vector 
+            const planeGroup = new THREE.Group();
+            scene.add(planeGroup);
+
+            // 2. The Area Plane
+            const planeGeometry = new THREE.PlaneGeometry(2, 2);
+            const planeMaterial = new THREE.MeshPhysicalMaterial({ 
+                color: 0x3b82f6, 
+                transparent: true, 
+                opacity: 0.5,
+                side: THREE.DoubleSide,
+                roughness: 0.1,
+                metalness: 0.1
+            });
+            const planeMesh = new THREE.Mesh(planeGeometry, planeMaterial);
+            planeMesh.rotation.y = Math.PI / 2; 
+            planeGroup.add(planeMesh);
+
+            // 3. The Normal Vector
+            const normalDir = new THREE.Vector3(1, 0, 0);
+            const origin = new THREE.Vector3(0, 0, 0);
+            const normalArrow = new THREE.ArrowHelper(normalDir, origin, 1.5, 0xef4444, 0.3, 0.2); 
+            planeGroup.add(normalArrow);
+
+            // 4. Magnetic Field Vectors
+            const bFieldGroup = new THREE.Group();
+            scene.add(bFieldGroup);
+            const bFieldArrows = [];
+            
+            function buildBField(strength) {
+                while(bFieldGroup.children.length > 0){ 
+                    bFieldGroup.remove(bFieldGroup.children[0]); 
+                }
+                bFieldArrows.length = 0;
+
+                const gridSize = 5; 
+                const spacing = 0.6;
+                const activeLines = Math.max(1, Math.floor(strength * 5));
+
+                if (strength === 0) return;
+
+                for(let i = 0; i < activeLines; i++) {
+                    for(let y = -gridSize/2; y <= gridSize/2; y++) {
+                        for(let z = -gridSize/2; z <= gridSize/2; z++) {
+                            if(Math.random() < (strength / 5.0) + 0.1) {
+                                const pos = new THREE.Vector3(-3, y * spacing, z * spacing);
+                                const dir = new THREE.Vector3(1, 0, 0);
+                                const color = new THREE.Color(0xfacc15);
+                                const arrow = new THREE.ArrowHelper(dir, pos, 6, color, 0.2, 0.15);
+                                bFieldGroup.add(arrow);
+                                bFieldArrows.push(arrow);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. Angle Indicator (Arc and Text)
+            const angleIndicatorGroup = new THREE.Group();
+            scene.add(angleIndicatorGroup);
+            
+            // Reference line (X-axis for angle)
+            const refGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), new THREE.Vector3(1.5,0,0)]);
+            const refMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.1, gapSize: 0.1, transparent: true, opacity: 0.5 });
+            const refLine = new THREE.Line(refGeo, refMat);
+            refLine.computeLineDistances();
+            scene.add(refLine);
+
+            function createTextSprite(text) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 128;
+                canvas.height = 128;
+                const context = canvas.getContext('2d');
+                context.font = 'Bold 80px Prompt, sans-serif';
+                context.fillStyle = 'white';
+                context.textAlign = 'center';
+                context.textBaseline = 'middle';
+                context.fillText(text, 64, 64);
+                const texture = new THREE.CanvasTexture(canvas);
+                const spriteMaterial = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+                const sprite = new THREE.Sprite(spriteMaterial);
+                sprite.scale.set(0.6, 0.6, 0.6);
+                return sprite;
+            }
+            
+            const thetaSprite = createTextSprite('θ');
+            thetaSprite.renderOrder = 999;
+            angleIndicatorGroup.add(thetaSprite);
+            let arcMesh = null;
+
+            // Interaction Variables
+            let isDragging = false;
+            let previousMousePosition = { x: 0, y: 0 };
+            let cameraAngleX = Math.PI / 4;
+            let cameraAngleY = Math.PI / 4;
+            const radius = 7;
+
+            // Update View Function
+            function updateSimulation() {
+                areaValDisplay.innerHTML = `${area.toFixed(1)} m&sup2;`;
+                bfieldValDisplay.innerHTML = `${bField.toFixed(1)} T`;
+                angleValDisplay.innerHTML = `${angleDeg}&deg;`;
+
+                const scale = Math.sqrt(area); 
+                planeMesh.scale.set(scale, scale, 1);
+
+                buildBField(bField);
+
+                const angleRad = angleDeg * (Math.PI / 180);
+                planeGroup.rotation.z = angleRad;
+
+                // Update Angle Arc visual
+                if (arcMesh) {
+                    angleIndicatorGroup.remove(arcMesh);
+                    arcMesh.geometry.dispose();
+                    arcMesh.material.dispose();
+                    arcMesh = null;
+                }
+
+                if (angleDeg > 0) {
+                    const curve = new THREE.EllipseCurve(0, 0, 0.8, 0.8, 0, angleRad, false, 0);
+                    const points = curve.getPoints(50);
+                    const arcGeo = new THREE.BufferGeometry().setFromPoints(points);
+                    const arcMat = new THREE.LineBasicMaterial({ color: 0xffffff, linewidth: 2, transparent: true, opacity: 0.9 });
+                    arcMesh = new THREE.Line(arcGeo, arcMat);
+                    angleIndicatorGroup.add(arcMesh);
+
+                    const midAngle = angleRad / 2;
+                    thetaSprite.position.set(1.1 * Math.cos(midAngle), 1.1 * Math.sin(midAngle), 0);
+                    thetaSprite.visible = true;
+                    refLine.visible = true;
+                } else {
+                    thetaSprite.visible = false;
+                    refLine.visible = false;
+                }
+
+                const cosValue = Math.cos(angleRad);
+                let flux = bField * area * cosValue;
+                if(Math.abs(flux) < 0.001) flux = 0; 
+                
+                document.getElementById('calc-step1-val').innerHTML = `${bField.toFixed(1)} &times; ${area.toFixed(1)} &times; cos(${angleDeg}&deg;)`;
+                
+                let displayCos = cosValue.toFixed(3);
+                if(displayCos === "-0.000") displayCos = "0.000";
+                document.getElementById('calc-step2-val').innerHTML = `${bField.toFixed(1)} &times; ${area.toFixed(1)} &times; ${displayCos}`;
+
+                resultDisplay.textContent = flux.toFixed(2);
+            }
+
+            // Event Listeners for Sliders
+            areaSlider.addEventListener('input', (e) => { area = parseFloat(e.target.value); updateSimulation(); });
+            bfieldSlider.addEventListener('input', (e) => { bField = parseFloat(e.target.value); updateSimulation(); });
+            angleSlider.addEventListener('input', (e) => { angleDeg = parseFloat(e.target.value); updateSimulation(); });
+
+            btnViewDefault.addEventListener('click', () => { cameraAngleX = Math.PI / 4; cameraAngleY = Math.PI / 4; });
+            btnViewTop.addEventListener('click', () => { cameraAngleX = 0; cameraAngleY = Math.PI / 2 - 0.05; });
+            btnViewSide.addEventListener('click', () => { cameraAngleX = 0; cameraAngleY = 0; });
+            btnViewFront.addEventListener('click', () => { cameraAngleX = Math.PI / 2; cameraAngleY = 0; });
+
+            btnReset.addEventListener('click', () => {
+                areaSlider.value = 1.0;
+                bfieldSlider.value = 1.0;
+                angleSlider.value = 0;
+                area = 1.0;
+                bField = 1.0;
+                angleDeg = 0;
+                cameraAngleX = Math.PI / 4;
+                cameraAngleY = Math.PI / 4;
+                updateSimulation();
+            });
+
+            // Camera Rotation Events
+            container.addEventListener('mousedown', (e) => { isDragging = true; });
+            container.addEventListener('mouseup', () => { isDragging = false; });
+            container.addEventListener('mouseleave', () => { isDragging = false; });
+            container.addEventListener('mousemove', (e) => {
+                if(isDragging) {
+                    const deltaX = e.offsetX - previousMousePosition.x;
+                    const deltaY = e.offsetY - previousMousePosition.y;
+                    cameraAngleX -= deltaX * 0.01;
+                    cameraAngleY -= deltaY * 0.01;
+                    cameraAngleY = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, cameraAngleY));
+                }
+                previousMousePosition = { x: e.offsetX, y: e.offsetY };
+            });
+
+            container.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }, {passive: true});
+            container.addEventListener('touchend', () => { isDragging = false; });
+            container.addEventListener('touchmove', (e) => {
+                if(isDragging) {
+                    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+                    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+                    cameraAngleX -= deltaX * 0.01;
+                    cameraAngleY -= deltaY * 0.01;
+                    cameraAngleY = Math.max(-Math.PI/2 + 0.1, Math.min(Math.PI/2 - 0.1, cameraAngleY));
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, {passive: true});
+
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                camera.position.x = radius * Math.cos(cameraAngleY) * Math.cos(cameraAngleX);
+                camera.position.z = radius * Math.cos(cameraAngleY) * Math.sin(cameraAngleX);
+                camera.position.y = radius * Math.sin(cameraAngleY);
+                camera.lookAt(0, 0, 0);
+
+                bFieldArrows.forEach(arrow => {
+                    arrow.position.x += 0.02 * bField; 
+                    if(arrow.position.x > 3) {
+                        arrow.position.x = -3; 
+                    }
+                });
+
+                renderer.render(scene, camera);
+            }
+
+            updateSimulation();
+            animate();
+        }
+
+        // ==========================================
+        // Example Calculation Logic (Interactive)
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            const exFluxInput = document.getElementById('ex-flux');
+            const exAreaInput = document.getElementById('ex-area');
+            const exAngleInput = document.getElementById('ex-angle');
+            const btnRandomEx = document.getElementById('btn-random-ex');
+            
+            function updateExample() {
+                let pFlux = parseFloat(exFluxInput.value) || 0;
+                let pArea = parseFloat(exAreaInput.value) || 1; 
+                let pAngle = parseFloat(exAngleInput.value) || 0;
+                
+                // ป้องกันมุม 90 องศา (เพราะ cos(90)=0 จะทำให้ตัวส่วนเป็น 0 ซึ่งหาค่าไม่ได้)
+                if(pAngle >= 90) { pAngle = 89; exAngleInput.value = 89; }
+                if(pArea <= 0) { pArea = 0.1; exAreaInput.value = 0.1; }
+
+                const cosVal = Math.cos(pAngle * Math.PI / 180);
+                const denominator = pArea * cosVal;
+                const bResult = pFlux / denominator;
+
+                document.getElementById('ex-step2-val').innerHTML = `
+                    <div class="inline-flex flex-col items-center justify-center align-middle">
+                        <span class="border-b border-blue-700 px-2 pb-1 leading-none">${pFlux.toFixed(1)}</span>
+                        <span class="px-2 pt-1 leading-none">${pArea.toFixed(1)} &times; cos(${pAngle}&deg;)</span>
+                    </div>
+                `;
+                
+                let displayCos = cosVal.toFixed(3);
+                if(displayCos === "-0.000") displayCos = "0.000";
+                
+                document.getElementById('ex-step3-val').innerHTML = `
+                    <div class="inline-flex items-center">
+                        <div class="inline-flex flex-col items-center justify-center align-middle">
+                            <span class="border-b border-blue-700 px-2 pb-1 leading-none">${pFlux.toFixed(1)}</span>
+                            <span class="px-2 pt-1 leading-none">${pArea.toFixed(1)} &times; ${displayCos}</span>
+                        </div>
+                        <span class="text-slate-400 mx-4 font-bold">=</span>
+                        <div class="inline-flex flex-col items-center justify-center align-middle">
+                            <span class="border-b border-blue-700 px-2 pb-1 leading-none">${pFlux.toFixed(1)}</span>
+                            <span class="px-2 pt-1 leading-none">${denominator.toFixed(3)}</span>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('ex-b-result').textContent = isFinite(bResult) ? bResult.toFixed(2) : "0.00";
+            }
+
+            if(exFluxInput) {
+                // เมื่อผู้ใช้พิมพ์ตัวเลขใหม่ ให้คำนวณทันที
+                [exFluxInput, exAreaInput, exAngleInput].forEach(inp => inp.addEventListener('input', updateExample));
+
+                // เมื่อกดปุ่มสุ่มตัวเลข
+                btnRandomEx.addEventListener('click', () => {
+                    exFluxInput.value = (Math.random() * 40 + 5).toFixed(1); // สุ่มฟลักซ์ 5.0 ถึง 45.0
+                    exAreaInput.value = (Math.random() * 4 + 0.5).toFixed(1); // สุ่มพื้นที่ 0.5 ถึง 4.5
+                    exAngleInput.value = Math.floor(Math.random() * 80); // สุ่มมุม 0 ถึง 79 องศา
+                    updateExample();
+                });
+
+                updateExample(); // คำนวณครั้งแรกเมื่อโหลดหน้าเว็บ
+            }
+        });
+
+    </script>
+</body>
+</html>
